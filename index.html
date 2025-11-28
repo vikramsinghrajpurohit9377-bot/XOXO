@@ -1,0 +1,341 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Neon Tic-Tac-Toe</title>
+  <style>
+    :root{
+      --bg:#0b0320;
+      --panel:#0f1730;
+      --accent:#39f0ff;
+      --accent-2:#9b5cff;
+      --glass: rgba(255,255,255,0.04);
+      --cell-size: min(22vmin, 88px);
+    }
+    html,body{height:100%;}
+    body{
+      margin:0;font-family:Inter, system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial;
+      background: radial-gradient(1200px 800px at 10% 10%, rgba(155,92,255,0.12), transparent),
+                  radial-gradient(900px 700px at 90% 90%, rgba(57,240,255,0.06), transparent),
+                  var(--bg);
+      color:#e9eef8;display:flex;align-items:center;justify-content:center;padding:20px;box-sizing:border-box;
+    }
+
+    .card{
+      width:100%;max-width:420px;background:linear-gradient(180deg, rgba(255,255,255,0.02), rgba(0,0,0,0.04));
+      border-radius:18px;padding:18px;box-shadow: 0 10px 30px rgba(0,0,0,0.6), inset 0 1px rgba(255,255,255,0.02);
+      border:1px solid rgba(155,92,255,0.08);backdrop-filter: blur(6px);
+    }
+
+    header{display:flex;align-items:center;justify-content:space-between;margin-bottom:12px}
+    .title{display:flex;flex-direction:column}
+    .title h1{font-size:18px;margin:0;letter-spacing:0.6px}
+    .subtitle{font-size:12px;color:#9aa7c4;margin-top:6px}
+
+    .score{display:flex;gap:8px;align-items:center}
+    .badge{background:linear-gradient(90deg,var(--accent),var(--accent-2));padding:6px 10px;border-radius:999px;font-weight:700;color:#02102a;font-size:13px}
+
+    .board-wrap{position:relative;padding:14px;background:linear-gradient(180deg, rgba(10,14,30,0.6), rgba(4,6,12,0.6));border-radius:12px;border:1px solid rgba(57,240,255,0.06)}
+    .board{display:grid;grid-template-columns:repeat(3, var(--cell-size));grid-template-rows:repeat(3,var(--cell-size));gap:10px;justify-content:center}
+
+    .cell{
+      width:var(--cell-size);height:var(--cell-size);background:linear-gradient(180deg, rgba(255,255,255,0.015), rgba(0,0,0,0.06));
+      border-radius:10px;display:flex;align-items:center;justify-content:center;position:relative;user-select:none;touch-action:manipulation;
+      transition:transform 120ms ease, box-shadow 120ms ease;cursor:pointer;overflow:visible;border:1px solid rgba(255,255,255,0.02)
+    }
+    .cell:active{transform:scale(0.98)}
+
+    /* Neon O and X */
+    .mark{width:58%;height:58%;display:flex;align-items:center;justify-content:center;font-weight:800}
+    .o{border-radius:50%;box-shadow:0 0 18px rgba(57,240,255,0.25), 0 0 36px rgba(57,240,255,0.07) inset; border:6px solid rgba(57,240,255,0.92);}
+    .x{position:relative;width:70%;height:70%}
+    .x:before,.x:after{content:'';position:absolute;left:50%;top:50%;width:10px;height:100%;background:linear-gradient(180deg, rgba(155,92,255,0.9), rgba(57,240,255,0.92));transform-origin:center;box-shadow:0 0 20px rgba(155,92,255,0.18);border-radius:6px}
+    .x:before{transform: translate(-50%,-50%) rotate(45deg)}
+    .x:after{transform: translate(-50%,-50%) rotate(-45deg)}
+
+    /* Start overlay */
+    .overlay{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;background:linear-gradient(180deg, rgba(1,3,8,0.7), rgba(1,3,8,0.75));z-index:40}
+    .start-card{width:92%;max-width:420px;padding:32px;border-radius:18px;text-align:center;background:linear-gradient(180deg, rgba(255,255,255,0.02), rgba(0,0,0,0.04));border:1px solid rgba(155,92,255,0.06)}
+    .start-btn{display:inline-block;padding:14px 22px;border-radius:999px;font-weight:800;font-size:18px;background:linear-gradient(90deg,var(--accent),var(--accent-2));color:#02102a;border:none;cursor:pointer;box-shadow: 0 8px 30px rgba(155,92,255,0.08);transition:transform 160ms ease;}
+    .start-btn:active{transform:scale(0.98)}
+
+    .small{font-size:13px;color:#b8c5df;margin-top:10px}
+
+    .controls{display:flex;gap:10px;margin-top:12px;align-items:center}
+    .btn{padding:8px 12px;border-radius:10px;background:var(--glass);border:1px solid rgba(255,255,255,0.03);cursor:pointer}
+
+    .message{margin-top:12px;font-size:15px;text-align:center}
+
+    /* win line */
+    .win-line{position:absolute;left:50%;top:50%;width:0;height:6px;background:linear-gradient(90deg,var(--accent),var(--accent-2));border-radius:6px;transform-origin:center;pointer-events:none;transition:all 420ms cubic-bezier(.2,.9,.2,1);box-shadow:0 8px 40px rgba(57,240,255,0.16)}
+
+    /* footer neon */
+    footer{display:flex;justify-content:center;padding-top:14px}
+    .neon-dots{display:flex;gap:8px;align-items:center}
+    .dot{width:24px;height:24px;border-radius:50%;border:3px solid rgba(255,255,255,0.06);display:inline-flex;align-items:center;justify-content:center}
+
+    /* animations */
+    .pulse{animation:pulse 1.6s infinite}
+    @keyframes pulse{0%{transform:scale(1);filter:blur(0)}50%{transform:scale(1.04);filter:blur(0.3px)}100%{transform:scale(1)}}
+
+    /* small screens tweak */
+    @media (max-width:420px){
+      :root{--cell-size: 22vmin}
+      .card{padding:12px}
+      .start-card{padding:24px}
+    }
+  </style>
+</head>
+<body>
+  <div class="card">
+    <header>
+      <div class="title">
+        <h1>PLAYER <span style="color:var(--accent)">O</span> vs COMPUTER <span style="color:var(--accent-2)">X</span></h1>
+        <div class="subtitle">Neon Tic‑Tac‑Toe — Mobile friendly</div>
+      </div>
+      <div class="score">
+        <div class="badge" id="scorePlayer">O 0</div>
+        <div class="badge" id="scoreComputer">X 0</div>
+      </div>
+    </header>
+
+    <div class="board-wrap">
+      <div class="board" id="board" role="grid">
+        <!-- 9 cells injected by JS -->
+      </div>
+      <div class="win-line" id="winLine" aria-hidden="true"></div>
+    </div>
+
+    <div class="message" id="message">Your turn — tap any cell to place O</div>
+    <div class="controls">
+      <button class="btn" id="restartBtn">Restart</button>
+      <div style="flex:1"></div>
+      <div style="font-size:13px;color:#9aa7c4">Tap to play • mobile</div>
+    </div>
+    <footer>
+      <div class="neon-dots">
+        <div class="dot pulse"></div>
+        <div class="dot pulse"></div>
+        <div class="dot pulse"></div>
+      </div>
+    </footer>
+  </div>
+
+  <!-- START OVERLAY -->
+  <div class="overlay" id="overlay">
+    <div class="start-card">
+      <h2 style="margin:0 0 8px 0;letter-spacing:0.6px">Start Game</h2>
+      <p class="small">Tap <strong>Start Game</strong> to begin — you play <span style="color:var(--accent)">O</span>.</p>
+      <div style="height:14px"></div>
+      <button class="start-btn" id="startBtn">Start Game</button>
+    </div>
+  </div>
+
+<script>
+  // Game state
+  const boardEl = document.getElementById('board');
+  const messageEl = document.getElementById('message');
+  const winLine = document.getElementById('winLine');
+  const startBtn = document.getElementById('startBtn');
+  const overlay = document.getElementById('overlay');
+  const restartBtn = document.getElementById('restartBtn');
+  const scorePlayerEl = document.getElementById('scorePlayer');
+  const scoreComputerEl = document.getElementById('scoreComputer');
+
+  let board = Array(9).fill(null); // null, 'O', 'X'
+  let gameActive = false;
+  let playerTurn = true; // player is 'O'
+  let scores = {O:0, X:0};
+
+  // winning combos and positions for center of win line
+  const wins = [
+    {c:[0,1,2], center:[1,0], angle:0},
+    {c:[3,4,5], center:[1,1], angle:0},
+    {c:[6,7,8], center:[1,2], angle:0},
+    {c:[0,3,6], center:[0,1], angle:90},
+    {c:[1,4,7], center:[1,1], angle:90},
+    {c:[2,5,8], center:[2,1], angle:90},
+    {c:[0,4,8], center:[1,1], angle:45},
+    {c:[2,4,6], center:[1,1], angle:-45}
+  ];
+
+  // Build UI cells
+  function buildBoard(){
+    boardEl.innerHTML='';
+    for(let i=0;i<9;i++){
+      const cell = document.createElement('div');
+      cell.className='cell';
+      cell.setAttribute('data-index', i);
+      cell.setAttribute('role','button');
+      cell.setAttribute('aria-label','cell '+(i+1));
+      cell.addEventListener('click', onCellClick);
+      cell.addEventListener('touchstart', onCellClick);
+      boardEl.appendChild(cell);
+    }
+  }
+
+  function render(){
+    const cells = boardEl.querySelectorAll('.cell');
+    cells.forEach((el, idx)=>{
+      el.innerHTML='';
+      const val = board[idx];
+      if(val){
+        const mark = document.createElement('div');
+        mark.className='mark '+(val==='O'?'o':'x');
+        mark.style.opacity=0; // animate in
+        el.appendChild(mark);
+        requestAnimationFrame(()=>{ mark.style.transition='opacity 220ms ease, transform 220ms ease'; mark.style.opacity=1; mark.style.transform='scale(1)';});
+      }
+    });
+  }
+
+  function onCellClick(e){
+    if(!gameActive) return;
+    const idx = Number(e.currentTarget.dataset.index);
+    if(board[idx]) return; // occupied
+    if(!playerTurn) return;
+
+    place(idx, 'O');
+    playerTurn=false;
+    updateMessage("Computer's turn — thinking...");
+
+    // small delay for computer move
+    setTimeout(()=>{
+      const ai = findBestMove(board, 'X');
+      if(ai !== null) place(ai, 'X');
+      playerTurn=true;
+      if(gameActive) updateMessage('Your turn — tap any cell to place O');
+    }, 420);
+  }
+
+  function place(index, mark){
+    board[index]=mark;
+    render();
+    const result = checkWinner(board);
+    if(result){
+      gameActive=false;
+      if(result.winner){
+        showWin(result.winner, result.combo);
+        scores[result.winner]++;
+        updateScores();
+        updateMessage((result.winner==='O'?'You win!':'Computer wins!'));
+      } else {
+        updateMessage('Draw!');
+      }
+    }
+  }
+
+  function updateScores(){
+    scorePlayerEl.textContent = `O ${scores.O}`;
+    scoreComputerEl.textContent = `X ${scores.X}`;
+  }
+
+  function updateMessage(text){ messageEl.textContent = text; }
+
+  function checkWinner(b){
+    for(let w of wins){
+      const [a,b1,c] = w.c;
+      if(board[a] && board[a] === board[b1] && board[a] === board[c]){
+        return {winner: board[a], combo: w};
+      }
+    }
+    if(board.every(Boolean)) return {winner: null};
+    return null;
+  }
+
+  function showWin(winner, combo){
+    // compute positions of cells to draw the line
+    const cells = boardEl.querySelectorAll('.cell');
+    const cellA = cells[combo.c[0]].getBoundingClientRect();
+    const cellC = cells[combo.c[2]].getBoundingClientRect();
+    const boardRect = boardEl.getBoundingClientRect();
+
+    const x1 = (cellA.left + cellA.right)/2 - boardRect.left;
+    const y1 = (cellA.top + cellA.bottom)/2 - boardRect.top;
+    const x2 = (cellC.left + cellC.right)/2 - boardRect.left;
+    const y2 = (cellC.top + cellC.bottom)/2 - boardRect.top;
+
+    const len = Math.hypot(x2-x1, y2-y1);
+    const angle = Math.atan2(y2-y1, x2-x1) * 180/Math.PI;
+    const cx = (x1+x2)/2;
+    const cy = (y1+y2)/2;
+
+    winLine.style.width = Math.max(len-14, 10) + 'px';
+    winLine.style.left = cx + 'px';
+    winLine.style.top = cy + 'px';
+    winLine.style.transform = `translate(-50%,-50%) rotate(${angle}deg)`;
+    winLine.style.opacity = 1;
+
+    // highlight winning marks with glow
+    for(let idx of combo.c){
+      const mark = cells[idx].querySelector('.mark');
+      if(mark) mark.style.boxShadow = '0 0 32px rgba(255,255,255,0.08), 0 0 36px rgba(255,255,255,0.04) inset';
+    }
+  }
+
+  // Reset everything
+  function resetBoard(){
+    board = Array(9).fill(null);
+    gameActive = true;
+    playerTurn = true;
+    winLine.style.width = '0px';
+    winLine.style.opacity = 0;
+    updateMessage('Your turn — tap any cell to place O');
+    render();
+  }
+
+  restartBtn.addEventListener('click', ()=>{ resetBoard(); });
+
+  // START
+  startBtn.addEventListener('click', ()=>{
+    overlay.style.display='none';
+    resetBoard();
+  });
+
+  // Simple AI: try win, block, take center, corners, then random
+  function findBestMove(current, aiMark){
+    const human = aiMark === 'X' ? 'O' : 'X';
+
+    // 1. Win if possible
+    for(let i=0;i<9;i++){
+      if(!current[i]){
+        const copy = current.slice(); copy[i]=aiMark;
+        if(checkWinner(copy) && checkWinner(copy).winner === aiMark) return i;
+      }
+    }
+    // 2. Block human win
+    for(let i=0;i<9;i++){
+      if(!current[i]){
+        const copy = current.slice(); copy[i]=human;
+        if(checkWinner(copy) && checkWinner(copy).winner === human) return i;
+      }
+    }
+    // 3. Take center
+    if(!current[4]) return 4;
+    // 4. Take opposite corner if opponent in corner
+    const corners = [0,2,6,8];
+    for(let c of corners){
+      const opp = 8-c;
+      if(current[c]===human && !current[opp]) return opp;
+    }
+    // 5. Take any empty corner
+    const emptyCorners = corners.filter(i=>!current[i]);
+    if(emptyCorners.length) return emptyCorners[Math.floor(Math.random()*emptyCorners.length)];
+    // 6. fallback random
+    const empties = current.map((v,i)=>v?null:i).filter(Number.isFinite);
+    if(empties.length===0) return null;
+    return empties[Math.floor(Math.random()*empties.length)];
+  }
+
+  // initial setup
+  buildBoard();
+  updateScores();
+  updateMessage('Press Start Game to begin');
+
+  // handle orientation / resize to recenter winLine if visible
+  window.addEventListener('resize', ()=>{ winLine.style.width='0px'; winLine.style.opacity=0; });
+
+</script>
+</body>
+</html>
